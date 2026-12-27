@@ -29,45 +29,38 @@ def clean_text(value):
     return re.sub(r"\s+", " ", text).strip()
 
 st.title("📰 Fake News Detection System")
-st.write(
-    "An NLP and Machine Learning based system "
-    "for classifying news articles."
-)
+st.write("An NLP and Machine Learning based application.")
 
 st.info(
-    "This tool predicts whether text resembles the "
-    "real or fake examples learned from the ISOT dataset. "
+    "This application predicts whether news resembles "
+    "the examples learned from the ISOT dataset. "
     "It does not independently verify factual truth."
 )
 
 try:
     model = load_model()
 except Exception as error:
-    st.error(f"Unable to load trained model: {error}")
+    st.error(f"Model loading failed: {error}")
     st.stop()
 
 title = st.text_input("Enter News Headline")
-
-article = st.text_area(
-    "Paste News Article",
-    height=250
-)
+article = st.text_area("Paste News Article", height=250)
 
 if st.button("Detect News"):
     content = clean_text(title + " " + article)
 
-    if len(content.strip()) < 20:
-        st.warning("Please enter a longer news headline or article.")
+    if len(content) < 20:
+        st.warning("Please enter a longer news article.")
     else:
         prediction = int(model.predict([content])[0])
         probabilities = model.predict_proba([content])[0]
         classes = list(model.classes_)
 
-        fake_probability = float(
+        fake_prob = float(
             probabilities[classes.index(1)]
         ) * 100
 
-        real_probability = float(
+        real_prob = float(
             probabilities[classes.index(0)]
         ) * 100
 
@@ -77,14 +70,12 @@ if st.button("Detect News"):
             st.success("Prediction: REAL NEWS")
 
         st.subheader("Prediction Probabilities")
+        st.write(f"Fake: {fake_prob:.2f}%")
+        st.progress(int(round(fake_prob)))
 
-        st.write(f"Fake: {fake_probability:.2f}%")
-        st.progress(int(round(fake_probability)))
-
-        st.write(f"Real: {real_probability:.2f}%")
-        st.progress(int(round(real_probability)))
+        st.write(f"Real: {real_prob:.2f}%")
+        st.progress(int(round(real_prob)))
 
         st.caption(
-            "Probabilities represent model estimates, "
-            "not proof that an article is true or false."
+            "These are model estimates, not proof of factual truth."
         )
