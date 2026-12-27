@@ -2,45 +2,89 @@
 from pathlib import Path
 import re
 import joblib
-import pandas as pd
+import streamlit as st
 
 ROOT = Path(__file__).resolve().parent
-MODEL = ROOT / "models" / "best_model.joblib"
-DATA = ROOT / "data"
+MODEL_PATH = ROOT / "models" / "best_model.joblib"
+
+st.set_page_config(
+    page_title="Fake News Detection",
+    page_icon="📰",
+    layout="centered"
+)
+
+@st.cache_resource
+def load_model():
+    return joblib.load(MODEL_PATH)
 
 def clean_text(value):
-    text = "" if pd.isna(value) else str(value)
-    text = re.sub(r"https?://\S+|www\\.\S+", " ", text)
-    text = re.sub(r"^\s*Reuters\s*[-:]\s*", " ", text, flags=re.I)
+    text = str(value)
+    text = re.sub(r"https?://\S+|www\.\S+", " ", text)
+    text = re.sub(
+        r"^\s*Reuters\s*[-:]\s*",
+        " ",
+        text,
+        flags=re.I
+    )
     return re.sub(r"\s+", " ", text).strip()
 
-model = joblib.load(MODEL)
+st.title("📰 Fake News Detection System")
+st.write(
+    "An NLP and Machine Learning based system "
+    "for classifying news articles."
+)
 
-for filename, expected_label in [
-    ("True.csv", 0),
-    ("Fake.csv", 1)
-]:
-    df = pd.read_csv(DATA / filename)
+st.info(
+    "This tool predicts whether text resembles the "
+    "real or fake examples learned from the ISOT dataset. "
+    "It does not independently verify factual truth."
+)
 
-    row = df.iloc[0]
-    title = str(row.get("title", ""))
-    article = str(row.get("text", ""))
+try:
+    model = load_model()
+except Exception as error:
+    st.error(f"Unable to load trained model: {error}")
+    st.stop()
 
+title = st.text_input("Enter News Headline")
+
+article = st.text_area(
+    "Paste News Article",
+    height=250
+)
+
+if st.button("Detect News"):
     content = clean_text(title + " " + article)
 
-    prediction = int(model.predict([content])[0])
-    probabilities = model.predict_proba([content])[0]
-    classes = list(model.classes_)
+    if len(content.strip()) < 20:
+        st.warning("Please enter a longer news headline or article.")
+    else:
+        prediction = int(model.predict([content])[0])
+        probabilities = model.predict_proba([content])[0]
+        classes = list(model.classes_)
 
-    print("\n" + "=" * 55)
-    print("FILE:", filename)
-    print("HEADLINE:", title)
-    print("EXPECTED:", "REAL" if expected_label == 0 else "FAKE")
-    print("PREDICTED:", "REAL" if prediction == 0 else "FAKE")
-    print("FAKE PROBABILITY:",
-          round(float(probabilities[classes.index(1)]) * 100, 2), "%")
-    print("REAL PROBABILITY:",
-          round(float(probabilities[classes.index(0)]) * 100, 2), "%")
-    print("RESULT:", "CORRECT" if prediction == expected_label else "INCORRECT")
+        fake_probability = float(
+            probabilities[classes.index(1)]
+        ) * 100
 
-print("\nDataset sample testing completed.")
+        real_probability = float(
+            probabilities[classes.index(0)]
+        ) * 100
+
+        if prediction == 1:
+            st.error("Prediction: FAKE NEWS")
+        else:
+            st.success("Prediction: REAL NEWS")
+
+        st.subheader("Prediction Probabilities")
+
+        st.write(f"Fake: {fake_probability:.2f}%")
+        st.progress(int(round(fake_probability)))
+
+        st.write(f"Real: {real_probability:.2f}%")
+        st.progress(int(round(real_probability)))
+
+        st.caption(
+            "Probabilities represent model estimates, "
+            "not proof that an article is true or false."
+        )
