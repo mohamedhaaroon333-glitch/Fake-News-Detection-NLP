@@ -1,0 +1,2 @@
+experiment,training_articles,testing_articles,accuracy,precision,recall,f1_score
+subject_held_out_politics_proxy,21033,17899,0.7665232694563943,0.6173961945824351,0.9854877318970676,0.7591770875352964

@@ -1,0 +1,10 @@
+{
+  "best_model": "support_vector_machine",
+  "label_mapping": {
+    "0": "Real",
+    "1": "Fake"
+  },
+  "test_size": 0.2,
+  "random_state": 42,
+  "rows_used": 38826
+}
